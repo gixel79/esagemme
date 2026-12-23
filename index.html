@@ -15,7 +15,7 @@ button{background:none;color:var(--ink);border:1px solid var(--line);border-radi
 canvas{width:min(100%,460px,50vh);touch-action:manipulation}
 p{margin:0;text-align:center;min-height:1.4em}
 </style></head><body>
-<header><h1>Esagemme <small style="font-size:12px">v5</small></h1><span id="s"></span></header>
+<header><h1>Esagemme <small style="font-size:12px">v6</small></h1><span id="s"></span></header>
 <canvas id="c" width="700" height="1100" aria-label="Griglia di gioco"></canvas>
 <p id="m">Tocca il punto in cui si incontrano tre esagoni.</p>
 <nav><button id="d">Senso: orario</button><button id="a">Musica: accesa</button><button id="n">Nuova partita</button></nav>
@@ -40,22 +40,20 @@ function movable(){return tri.some(({t})=>{let ok=false;for(let k=0;k<3;k++){tur
 function fresh(){do{cell=pos.map(rnd);let s;while((s=matches()).size||flower()){const f=flower();s.forEach(i=>cell[i]=rnd());if(f)cell[f.n[0]]=rnd()}}while(!movable())}
 function newGame(){run++;fresh();score=0;sel=null;over=busy=false;nextBomb=600;$('m').textContent='Tocca il punto in cui si incontrano tre esagoni.';hud()}
 function hud(){$('s').textContent=`Punti ${score}, record ${best}`}
-function calm(){for(let k=0;k<2000;k++){const f=flower(),s=(f?(f.c<5?f.n:[]):[...matches()]).filter(i=>cell[i].c<5);if(!s.length)break;cell[s[Math.random()*s.length|0]].c=Math.random()*5|0}}
-async function resolve(){const me=run;let chain=1,wiped=false;
+async function resolve(){const me=run;let chain=1;
  for(;;){const f=flower(),s=f?new Set(f.n):matches();if(!s.size)break;
   if(f){if(f.c===5){over=true;$('m').textContent='Supernova: hai vinto!'}cell[f.i]={c:5,dy:0};score+=f.c===5?10000:1000;$('m').textContent=over?$('m').textContent:'Fiore completato: nasce una stella!'}
   const st=f?0:[...s].filter(i=>cell[i].c===5).length;if(st){score+=st*700;$('m').textContent='Stelle esplose: bonus '+st*700+'!'}
   if(!f&&chain===1){const seen=new Set(),wipe=new Set();
    for(const i of s){if(seen.has(i)||cell[i].c>4)continue;const g4=[i];seen.add(i);
     for(const a of g4)cell.forEach((v,j)=>{if(!seen.has(j)&&v.c===cell[i].c&&near(a,j)){seen.add(j);g4.push(j)}});
-    if(g4.length>3)wipe.add(cell[i].c)}
-   if(wipe.size){wiped=true;let n=0;cell.forEach((v,j)=>{if(wipe.has(v.c)){s.add(j);n++}});score+=n*50;$('m').textContent='Quattro insieme: via tutto il colore! Bonus '+n*50}}
+    if(g4.length>3){g4.forEach(j=>wipe.add(j))}}
+   if(wipe.size){wipe.forEach(j=>s.add(j));score+=wipe.size*50;$('m').textContent='Quattro o più insieme! Bonus '+wipe.size*50}}
   s.forEach(i=>cell[i].hit=true);note(440+chain*110,.25,.18,'triangle');await wait(230);if(me!==run)return false;
   score+=s.size*10*chain*(s.size>3?2:1);
   for(let x=0;x<W;x++){const col=cell.slice(x*H,x*H+H),keep=col.filter((v,y)=>!s.has(x*H+y)),k=H-keep.length;
    const moved=[...Array.from({length:k},()=>({...rnd(),dy:-k*HH})),...keep];
    moved.forEach((v,y)=>{if(y>=k)v.dy=(col.indexOf(v)-y)*HH;cell[x*H+y]=v})}
-  if(wiped){calm();hud();await wait(260);return me===run}
   chain++;hud();await wait(260);if(me!==run)return false}
  return true}
 async function play(){const me=run,{t}=sel;busy=true;let done=false;
