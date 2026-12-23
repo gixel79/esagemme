@@ -12,16 +12,16 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,sans-ser
 header,nav{display:flex;gap:10px;justify-content:space-between;align-items:center;width:min(100%,460px);flex-wrap:wrap}
 h1{margin:0;font:700 26px Georgia,serif}
 button{background:none;color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:9px 14px;font:inherit}
-canvas{width:min(100%,460px,56vh);touch-action:manipulation}
+canvas{width:min(100%,460px,50vh);touch-action:manipulation}
 p{margin:0;text-align:center;min-height:1.4em}
 </style></head><body>
-<header><h1>Esagemme</h1><span id="s"></span></header>
-<canvas id="c" width="700" height="963" aria-label="Griglia di gioco"></canvas>
+<header><h1>Esagemme <small style="font-size:12px">v4</small></h1><span id="s"></span></header>
+<canvas id="c" width="700" height="1100" aria-label="Griglia di gioco"></canvas>
 <p id="m">Tocca il punto in cui si incontrano tre esagoni.</p>
 <nav><button id="d">Senso: orario</button><button id="a">Musica: accesa</button><button id="n">Nuova partita</button></nav>
 <script>
 const cv=document.getElementById('c'),g=cv.getContext('2d'),$=id=>document.getElementById(id);
-const W=9,H=10,R=50,HH=R*Math.sqrt(3),COL=['#ff6b6b','#ffc145','#4fd18b','#45b7f0','#b07cf5'];
+const W=9,H=12,R=50,HH=R*Math.sqrt(3),COL=['#ff6b6b','#ffc145','#4fd18b','#45b7f0','#b07cf5'];
 const pos=[],tri=[];
 for(let x=0;x<W;x++)for(let y=0;y<H;y++)pos.push({x:50+x*R*1.5,y:48+y*HH+(x%2)*HH/2});
 const near=(a,b)=>Math.hypot(pos[a].x-pos[b].x,pos[a].y-pos[b].y)<HH*1.1;
@@ -44,6 +44,11 @@ async function resolve(){const me=run;let chain=1;
  for(;;){const f=flower(),s=f?new Set(f.n):matches();if(!s.size)break;
   if(f){if(f.c===5){over=true;$('m').textContent='Supernova: hai vinto!'}cell[f.i]={c:5,dy:0};score+=f.c===5?10000:1000;$('m').textContent=over?$('m').textContent:'Fiore completato: nasce una stella!'}
   const st=f?0:[...s].filter(i=>cell[i].c===5).length;if(st){score+=st*700;$('m').textContent='Stelle esplose: bonus '+st*700+'!'}
+  if(!f&&chain===1){const seen=new Set(),wipe=new Set();
+   for(const i of s){if(seen.has(i)||cell[i].c>4)continue;const g4=[i];seen.add(i);
+    for(const a of g4)cell.forEach((v,j)=>{if(!seen.has(j)&&v.c===cell[i].c&&near(a,j)){seen.add(j);g4.push(j)}});
+    if(g4.length>3)wipe.add(cell[i].c)}
+   if(wipe.size){let n=0;cell.forEach((v,j)=>{if(wipe.has(v.c)){s.add(j);n++}});score+=n*50;$('m').textContent='Quattro insieme: via tutto il colore! Bonus '+n*50}}
   s.forEach(i=>cell[i].hit=true);note(440+chain*110,.25,.18,'triangle');await wait(230);if(me!==run)return false;
   score+=s.size*10*chain*(s.size>3?2:1);
   for(let x=0;x<W;x++){const col=cell.slice(x*H,x*H+H),keep=col.filter((v,y)=>!s.has(x*H+y)),k=H-keep.length;
@@ -63,10 +68,11 @@ async function play(){const me=run,{t}=sel;busy=true;let done=false;
   if(saved&&!over&&!await resolve())return;
   if(!over&&score>=nextBomb){nextBomb+=900;const v=cell[Math.random()*W*H|0];if(v.c<5){v.b=15;$('m').textContent='Bomba! Elimina quella tessera in 15 mosse.'}}
   if(!over&&!movable()){fresh();$('m').textContent='Nessuna mossa: griglia rimescolata.'}
+  if(saved&&!over)$('m').textContent='Una stella si è sacrificata e ha fermato la bomba!';
   if(score>best){best=score;try{localStorage.esagemme=best}catch(e){}}hud()}
  busy=false}
 function hex(x,y,r){g.beginPath();for(let k=0;k<6;k++)g.lineTo(x+r*Math.cos(k*Math.PI/3),y+r*Math.sin(k*Math.PI/3));g.closePath()}
-function draw(){g.clearRect(0,0,700,963);
+function draw(){g.clearRect(0,0,700,1100);
  cell.forEach((v,i)=>{v.dx=(v.dx||0)*.75;v.dy*=.75;const x=pos[i].x+v.dx,y=pos[i].y+v.dy;
   hex(x,y,R-3);g.fillStyle=v.hit?'#fff':v.c===5?'#eef6f4':COL[v.c];g.fill();
   hex(x,y,R-13);g.strokeStyle='#ffffff66';g.lineWidth=4;g.stroke();
@@ -75,7 +81,7 @@ function draw(){g.clearRect(0,0,700,963);
   if(v.b){g.strokeStyle='#10243a';g.lineWidth=7;hex(x,y,R-8);g.stroke()}});
  if(sel){g.lineWidth=6;g.strokeStyle='#fff';sel.t.forEach(i=>{hex(pos[i].x,pos[i].y,R-3);g.stroke()});g.beginPath();g.arc(sel.x,sel.y,10,0,7);g.fillStyle='#fff';g.fill()}
  requestAnimationFrame(draw)}
-cv.onclick=e=>{startAudio();if(busy||over)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*700/r.width,y=(e.clientY-r.top)*963/r.height;
+cv.onclick=e=>{startAudio();if(busy||over)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*700/r.width,y=(e.clientY-r.top)*1100/r.height;
  const t=tri.reduce((a,b)=>Math.hypot(b.x-x,b.y-y)<Math.hypot(a.x-x,a.y-y)?b:a);
  if(sel===t)play();else{sel=t;$('m').textContent='Tocca di nuovo per ruotare.'}};
 /* musica originale generata dal browser */
