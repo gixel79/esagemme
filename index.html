@@ -32,7 +32,7 @@ let cell,score,sel=null,dir=1,busy=false,over=false,nextBomb,best=0,run=0;
 try{best=+localStorage.esagemme||0}catch(e){}
 const rnd=()=>({c:Math.random()*5|0,dy:0});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-function matches(){const s=new Set();for(const {t} of tri){const [a,b,c]=t.map(i=>cell[i]);if(a&&b&&c&&a.c<5&&a.c===b.c&&b.c===c.c)t.forEach(i=>s.add(i))}return s}
+function matches(){const s=new Set();for(const {t} of tri){const [a,b,c]=t.map(i=>cell[i]);if(a&&b&&c&&a.c===b.c&&b.c===c.c)t.forEach(i=>s.add(i))}return s}
 function flower(){for(let i=0;i<W*H;i++){const n=pos.map((_,j)=>j).filter(j=>j!==i&&near(i,j));
  if(n.length===6&&cell[n[0]]&&n.every(j=>cell[j]&&cell[j].c===cell[n[0]].c)&&cell[i]&&cell[i].c!==cell[n[0]].c)return{i,n,c:cell[n[0]].c}}}
 function turn(t,d){const v=t.map(i=>cell[i]);t.forEach((i,k)=>cell[i]=v[(k-d+3)%3])}
@@ -43,6 +43,7 @@ function hud(){$('s').textContent=`Punti ${score}, record ${best}`}
 async function resolve(){const me=run;let chain=1;
  for(;;){const f=flower(),s=f?new Set(f.n):matches();if(!s.size)break;
   if(f){if(f.c===5){over=true;$('m').textContent='Supernova: hai vinto!'}cell[f.i]={c:5,dy:0};score+=f.c===5?10000:1000;$('m').textContent=over?$('m').textContent:'Fiore completato: nasce una stella!'}
+  const st=f?0:[...s].filter(i=>cell[i].c===5).length;if(st){score+=st*700;$('m').textContent='Stelle esplose: bonus '+st*700+'!'}
   s.forEach(i=>cell[i].hit=true);note(440+chain*110,.25,.18,'triangle');await wait(230);if(me!==run)return false;
   score+=s.size*10*chain*(s.size>3?2:1);
   for(let x=0;x<W;x++){const col=cell.slice(x*H,x*H+H),keep=col.filter((v,y)=>!s.has(x*H+y)),k=H-keep.length;
@@ -55,7 +56,11 @@ async function play(){const me=run,{t}=sel;busy=true;let done=false;
   t.forEach((i,j)=>{const from=pos[t[(j-dir+3)%3]];cell[i].dx=from.x-pos[i].x;cell[i].dy=from.y-pos[i].y});
   note(220+k*40,.08,.12,'square');await wait(190);if(me!==run)return;done=matches().size||flower()}
  if(done){if(!await resolve())return;
-  cell.forEach(v=>{if(v.b&&--v.b===0){over=true;$('m').textContent='La bomba è esplosa. Partita finita.';note(70,.8,.3,'sawtooth')}});
+  let saved=false;
+  cell.forEach(v=>{if(v.b&&--v.b===0){const star=cell.find(x=>x.c===5);
+   if(star){star.c=Math.random()*5|0;saved=true;$('m').textContent='Una stella si è sacrificata e ha fermato la bomba!';note(880,.6,.2,'triangle')}
+   else{over=true;$('m').textContent='La bomba è esplosa. Partita finita.';note(70,.8,.3,'sawtooth')}}});
+  if(saved&&!over&&!await resolve())return;
   if(!over&&score>=nextBomb){nextBomb+=900;const v=cell[Math.random()*W*H|0];if(v.c<5){v.b=15;$('m').textContent='Bomba! Elimina quella tessera in 15 mosse.'}}
   if(!over&&!movable()){fresh();$('m').textContent='Nessuna mossa: griglia rimescolata.'}
   if(score>best){best=score;try{localStorage.esagemme=best}catch(e){}}hud()}
