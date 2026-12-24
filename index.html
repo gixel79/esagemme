@@ -18,7 +18,7 @@ button{background:none;color:var(--ink);border:1px solid var(--line);border-radi
 canvas{width:min(100%,460px,50vh);touch-action:manipulation}
 p{margin:0;text-align:center;min-height:1.4em}
 </style></head><body>
-<header><h1>Esagemme <small style="font-size:12px">v11</small></h1><span id="s"></span></header>
+<header><h1>Esagemme <small style="font-size:12px">v12</small></h1><span id="s"></span></header>
 <canvas id="c" width="700" height="1100" aria-label="Griglia di gioco"></canvas>
 <p id="m">Tocca il punto in cui si incontrano tre esagoni.</p>
 <nav><button id="d">Senso: orario</button><button id="a">Musica: accesa</button><button id="n">Nuova partita</button></nav>
@@ -41,8 +41,13 @@ function flower(){for(let i=0;i<W*H;i++){const n=pos.map((_,j)=>j).filter(j=>j!=
 function turn(t,d){const v=t.map(i=>cell[i]);t.forEach((i,k)=>cell[i]=v[(k-d+3)%3])}
 function movable(){return tri.some(({t})=>{let ok=false;for(let k=0;k<3;k++){turn(t,1);if(k<2&&(matches().size||flower()))ok=true}return ok})}
 function fresh(){do{cell=pos.map(rnd);let s;while((s=matches()).size||flower()){const f=flower();s.forEach(i=>cell[i]=rnd());if(f)cell[f.n[0]]=rnd()}}while(!movable())}
-function newGame(){run++;fresh();score=0;sel=null;over=busy=false;nextBomb=600;$('m').textContent='Tocca il punto in cui si incontrano tre esagoni.';hud()}
-function hud(){$('s').textContent=`Punti ${score}, record ${best}`}
+function newGame(){run++;fresh();score=0;sel=null;sparks=[];level=0;over=busy=false;nextBomb=600;$('m').textContent='Tocca il punto in cui si incontrano tre esagoni.';hud()}
+let sparks=[],level=0;
+function fireworks(){const me=run;for(let k=0;k<9;k++)setTimeout(()=>{if(me!==run)return;const x=100+Math.random()*500,y=120+Math.random()*700,c=COL[k%5];
+ for(let j=0;j<44;j++){const a=Math.random()*7,v=2+Math.random()*6;sparks.push({x,y,vx:v*Math.cos(a),vy:v*Math.sin(a),life:1,c:j%4?c:'#ffffff'})}
+ note(120,.35,.14,'triangle');note(880+k*70,.6,.05)},k*350);
+ [523,659,784,1047].forEach((f,i)=>note(f,.8,.14,'triangle',ac&&ac.currentTime+i*.16))}
+function hud(){const l=Math.floor(score/50000);if(l>level){level=l;fireworks()}$('s').textContent=`Punti ${score}, record ${best}`}
 async function resolve(){const me=run;let chain=1;
  for(;;){const f=flower(),s=f?new Set(f.n):matches();if(!s.size)break;
   if(f){if(f.c===5){over=true;$('m').textContent='Supernova: hai vinto!'}cell[f.i]={c:5,dy:0};score+=f.c===5?10000:1000;$('m').textContent=over?$('m').textContent:'Fiore completato: nasce una stella!'}
@@ -89,6 +94,7 @@ function draw(){g.clearRect(0,0,700,1100);
   if(v.b){if(v.b<=3){hex(x,y,R-3+5*Math.sin(Date.now()/120));g.fillStyle=COL[v.c];g.fill();g.strokeStyle='#10243a';g.lineWidth=6;g.strokeText(v.b,x,y);g.fillStyle='#fff'}g.fillText(v.b,x,y)}else sym(v.c,x,y);
   if(v.b){g.strokeStyle='#10243a';g.lineWidth=7;hex(x,y,R-8);g.stroke()}});
  if(sel){g.lineWidth=6;g.strokeStyle='#fff';sel.t.forEach(i=>{hex(pos[i].x,pos[i].y,R-3);g.stroke()});g.beginPath();g.arc(sel.x,sel.y,10,0,7);g.fillStyle='#fff';g.fill()}
+ sparks=sparks.filter(q=>(q.life-=.014)>0);for(const q of sparks){q.x+=q.vx;q.y+=q.vy;q.vx*=.97;q.vy=q.vy*.97+.07;g.globalAlpha=q.life;g.fillStyle=q.c;g.beginPath();g.arc(q.x,q.y,5,0,7);g.fill()}g.globalAlpha=1;
  requestAnimationFrame(draw)}
 cv.onclick=e=>{startAudio();if(busy||over)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*700/r.width,y=(e.clientY-r.top)*1100/r.height;
  const t=tri.reduce((a,b)=>Math.hypot(b.x-x,b.y-y)<Math.hypot(a.x-x,a.y-y)?b:a);
