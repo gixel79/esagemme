@@ -18,7 +18,7 @@ button{background:none;color:var(--ink);border:1px solid var(--line);border-radi
 canvas{width:min(100%,460px,50vh);touch-action:manipulation}
 p{margin:0;text-align:center;min-height:1.4em}
 </style></head><body>
-<header><h1>Esagemme <small style="font-size:12px">v9</small></h1><span id="s"></span></header>
+<header><h1>Esagemme <small style="font-size:12px">v10</small></h1><span id="s"></span></header>
 <canvas id="c" width="700" height="1100" aria-label="Griglia di gioco"></canvas>
 <p id="m">Tocca il punto in cui si incontrano tre esagoni.</p>
 <nav><button id="d">Senso: orario</button><button id="a">Musica: accesa</button><button id="n">Nuova partita</button></nav>
@@ -86,7 +86,7 @@ function draw(){g.clearRect(0,0,700,1100);
   hex(x,y,R-3);g.fillStyle=v.hit?'#fff':v.c===5?'#eef6f4':COL[v.c];g.fill();
   hex(x,y,R-13);g.strokeStyle='#ffffff66';g.lineWidth=4;g.stroke();
   g.fillStyle='#10243a';g.textAlign='center';g.textBaseline='middle';g.font='bold 34px system-ui';
-  if(v.b){if(v.b<=5){const hot=v.b<=3;hex(x,y,hot?R-3+5*Math.sin(Date.now()/120):R-3);g.fillStyle=hot?'#d5001c':'#ffe600';g.fill();g.fillStyle=hot?'#fff':'#10243a'}g.fillText(v.b,x,y)}else sym(v.c,x,y);
+  if(v.b){if(v.b<=3){hex(x,y,R-3+5*Math.sin(Date.now()/120));g.fillStyle=COL[v.c];g.fill();g.strokeStyle='#10243a';g.lineWidth=6;g.strokeText(v.b,x,y);g.fillStyle='#fff'}g.fillText(v.b,x,y)}else sym(v.c,x,y);
   if(v.b){g.strokeStyle='#10243a';g.lineWidth=7;hex(x,y,R-8);g.stroke()}});
  if(sel){g.lineWidth=6;g.strokeStyle='#fff';sel.t.forEach(i=>{hex(pos[i].x,pos[i].y,R-3);g.stroke()});g.beginPath();g.arc(sel.x,sel.y,10,0,7);g.fillStyle='#fff';g.fill()}
  requestAnimationFrame(draw)}
