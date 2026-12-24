@@ -18,7 +18,7 @@ button{background:none;color:var(--ink);border:1px solid var(--line);border-radi
 canvas{width:min(100%,460px,50vh);touch-action:manipulation}
 p{margin:0;text-align:center;min-height:1.4em}
 </style></head><body>
-<header><h1>Esagemme <small style="font-size:12px">v10</small></h1><span id="s"></span></header>
+<header><h1>Esagemme <small style="font-size:12px">v11</small></h1><span id="s"></span></header>
 <canvas id="c" width="700" height="1100" aria-label="Griglia di gioco"></canvas>
 <p id="m">Tocca il punto in cui si incontrano tre esagoni.</p>
 <nav><button id="d">Senso: orario</button><button id="a">Musica: accesa</button><button id="n">Nuova partita</button></nav>
@@ -69,7 +69,7 @@ async function play(){const me=run,{t}=sel;busy=true;let done=false;
    if(star){star.c=Math.random()*5|0;saved=true;$('m').textContent='Una stella si è sacrificata e ha fermato la bomba!';note(880,.6,.2,'triangle')}
    else{over=true;$('m').textContent='La bomba è esplosa. Partita finita.';note(70,.8,.3,'sawtooth')}}});
   if(saved&&!over&&!await resolve())return;
-  if(!over&&cell.some(v=>v.b&&v.b<=3)){note(1320,.12,.3,'square');note(1320,.12,.3,'square',ac&&ac.currentTime+.18)}
+  if(!over&&cell.some(v=>v.b&&v.b<=3)){[[784,0],[659,.22]].forEach(([f,d])=>{const t=ac&&ac.currentTime+d;note(f,.7,.16,'sine',t);note(f*2,.3,.04,'sine',t)})}
   if(!over&&score>=nextBomb){nextBomb+=900;const v=cell[Math.random()*W*H|0];if(v.c<5){v.b=15;$('m').textContent='Bomba! Elimina quella tessera in 15 mosse.'}}
   if(!over&&!movable()){fresh();$('m').textContent='Nessuna mossa: griglia rimescolata.'}
   if(saved&&!over)$('m').textContent='Una stella si è sacrificata e ha fermato la bomba!';
