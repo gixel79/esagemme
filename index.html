@@ -18,11 +18,12 @@ button{background:none;color:var(--ink);border:1px solid var(--line);border-radi
 canvas{width:min(100%,460px,50vh);touch-action:manipulation}
 p{margin:0;text-align:center;min-height:1.4em}
 dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:16px;width:min(84vw,320px)}dialog::backdrop{background:#000a}h2{margin:0 0 8px;font:700 22px Georgia,serif}li{margin:4px 0}li b{float:right}input{font:inherit;width:11ch;padding:8px;margin-right:8px}#x{margin-top:12px}
+button:disabled{opacity:.35}
 </style></head><body>
-<header><h1>Esagemme <small style="font-size:12px">v13</small></h1><span id="s"></span></header>
+<header><h1>Esagemme <small style="font-size:12px">v15</small></h1><span id="s"></span></header>
 <canvas id="c" width="700" height="1100" aria-label="Griglia di gioco"></canvas>
 <p id="m">Tocca il punto in cui si incontrano tre esagoni.</p>
-<nav><button id="d">Senso: orario</button><button id="a">Musica: accesa</button><button id="n">Nuova partita</button><button id="t">Classifica</button></nav>
+<nav><button id="d">Senso: orario</button><button id="sv">Salva</button><button id="ld">Carica</button><button id="n">Nuova partita</button><button id="t">Classifica</button></nav>
 <dialog id="dl"><h2>Top 10</h2><p id="info"></p><ol id="list"></ol><div id="f"><input id="nm" maxlength="12" placeholder="Il tuo nome" aria-label="Il tuo nome"><button id="ok">Salva</button></div><button id="x">Chiudi</button></dialog>
 <script>
 const cv=document.getElementById('c'),g=cv.getContext('2d'),$=id=>document.getElementById(id);
@@ -43,13 +44,18 @@ function flower(){for(let i=0;i<W*H;i++){const n=pos.map((_,j)=>j).filter(j=>j!=
 function turn(t,d){const v=t.map(i=>cell[i]);t.forEach((i,k)=>cell[i]=v[(k-d+3)%3])}
 function movable(){return tri.some(({t})=>{let ok=false;for(let k=0;k<3;k++){turn(t,1);if(k<2&&(matches().size||flower()))ok=true}return ok})}
 function fresh(){do{cell=pos.map(rnd);let s;while((s=matches()).size||flower()){const f=flower();s.forEach(i=>cell[i]=rnd());if(f)cell[f.n[0]]=rnd()}}while(!movable())}
-function newGame(){run++;fresh();score=0;sent=false;sel=null;sparks=[];level=0;over=busy=false;nextBomb=600;$('m').textContent='Tocca il punto in cui si incontrano tre esagoni.';hud()}
+function newGame(){run++;fresh();score=0;sent=dirty=atSave=false;sel=null;sparks=[];level=0;over=busy=false;nextBomb=600;$('m').textContent='Tocca il punto in cui si incontrano tre esagoni.';hud()}
 let sparks=[],level=0;
 function fireworks(){const me=run;for(let k=0;k<9;k++)setTimeout(()=>{if(me!==run)return;const x=100+Math.random()*500,y=120+Math.random()*700,c=COL[k%5];
  for(let j=0;j<44;j++){const a=Math.random()*7,v=2+Math.random()*6;sparks.push({x,y,vx:v*Math.cos(a),vy:v*Math.sin(a),life:1,c:j%4?c:'#ffffff'})}
  note(120,.35,.14,'triangle');note(880+k*70,.6,.05)},k*350);
  [523,659,784,1047].forEach((f,i)=>note(f,.8,.14,'triangle',ac&&ac.currentTime+i*.16))}
-function hud(){const l=Math.floor(score/50000);if(l>level){level=l;fireworks()}$('s').textContent=`Punti ${score}, record ${best}`}
+let dirty=false,atSave=false;
+const stored=()=>{try{return JSON.parse(localStorage.esagemmeSave)}catch(e){return null}};
+function btns(){$('sv').disabled=!dirty||busy||over;$('ld').disabled=busy||atSave||!stored()}
+function save(){try{localStorage.esagemmeSave=JSON.stringify({cell:cell.map(v=>({c:v.c,b:v.b||0})),score,nextBomb,level});dirty=false;atSave=true;$('m').textContent='Partita salvata.'}catch(e){$('m').textContent='Salvataggio non riuscito.'}btns()}
+function load(){const d=stored();if(!d)return;try{delete localStorage.esagemmeSave}catch(e){return}run++;cell=d.cell.map(v=>({...v,dy:0}));({score,nextBomb,level}=d);sel=null;sparks=[];over=busy=sent=dirty=false;atSave=true;$('m').textContent='Partita caricata.';hud()}
+function hud(){btns();const l=Math.floor(score/50000);if(l>level){level=l;fireworks()}$('s').textContent=`Punti ${score}, record ${best}`}
 async function resolve(){const me=run;let chain=1;
  for(;;){const f=flower(),s=f?new Set(f.n):matches();if(!s.size)break;
   if(f){if(f.c===5){over=true;$('m').textContent='Supernova: hai vinto!'}cell[f.i]={c:5,dy:0};score+=f.c===5?10000:1000;$('m').textContent=over?$('m').textContent:'Fiore completato: nasce una stella!'}
@@ -66,11 +72,11 @@ async function resolve(){const me=run;let chain=1;
    moved.forEach((v,y)=>{if(y>=k)v.dy=(col.indexOf(v)-y)*HH;cell[x*H+y]=v})}
   chain++;hud();await wait(260);if(me!==run)return false}
  return true}
-async function play(){const me=run,{t}=sel;busy=true;let done=false;
+async function play(){const me=run,{t}=sel;busy=true;btns();let done=false;
  for(let k=0;k<3&&!done;k++){turn(t,dir);
   t.forEach((i,j)=>{const from=pos[t[(j-dir+3)%3]];cell[i].dx=from.x-pos[i].x;cell[i].dy=from.y-pos[i].y});
   note(220+k*40,.08,.12,'square');await wait(190);if(me!==run)return;done=matches().size||flower()}
- if(done){if(!await resolve())return;
+ if(done){dirty=true;atSave=false;if(!await resolve())return;
   let saved=false;
   cell.forEach(v=>{if(v.b&&--v.b===0){const star=cell.find(x=>x.c===5);
    if(star){star.c=Math.random()*5|0;saved=true;$('m').textContent='Una stella si è sacrificata e ha fermato la bomba!';note(880,.6,.2,'triangle')}
@@ -81,7 +87,7 @@ async function play(){const me=run,{t}=sel;busy=true;let done=false;
   if(!over&&!movable()){fresh();$('m').textContent='Nessuna mossa: griglia rimescolata.'}
   if(saved&&!over)$('m').textContent='Una stella si è sacrificata e ha fermato la bomba!';
   if(score>best){best=score;try{localStorage.esagemme=best}catch(e){}}hud()}
- busy=false;if(over&&!sent&&score>0)show(true)}
+ busy=false;if(over){try{delete localStorage.esagemmeSave}catch(e){}}btns();if(over&&!sent&&score>0)show(true)}
 function hex(x,y,r){g.beginPath();for(let k=0;k<6;k++)g.lineTo(x+r*Math.cos(k*Math.PI/3),y+r*Math.sin(k*Math.PI/3));g.closePath()}
 function sym(c,x,y){g.beginPath();
  const poly=(n,r,a,q=r)=>{for(let k=0;k<n;k++){const d=k%2?q:r,w=a+k*2*Math.PI/n;g.lineTo(x+d*Math.cos(w),y+d*Math.sin(w))}};
@@ -114,7 +120,6 @@ function seq(){if(!music){at=0;return}if(at<ac.currentTime)at=ac.currentTime+.05
 function startAudio(){if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();setInterval(seq,100)}ac.resume()}
 document.addEventListener('visibilitychange',()=>ac&&(document.hidden?ac.suspend():ac.resume()));
 $('d').onclick=()=>{dir*=-1;$('d').textContent='Senso: '+(dir>0?'orario':'antiorario')};
-$('a').onclick=()=>{music=!music;startAudio();$('a').textContent='Musica: '+(music?'accesa':'spenta')};
 const DB='https://esagemme-default-rtdb.europe-west1.firebasedatabase.app/scores.json';
 let asking=false;
 async function net(url,opt){const c=new AbortController(),t=setTimeout(()=>c.abort(),7000);
@@ -134,6 +139,7 @@ async function show(ask){if(asking)return;asking=true;const pts=score,me=run;let
 $('nm').onkeydown=e=>{if(e.key==='Enter')$('ok').click()};
 $('x').onclick=()=>$('dl').close();
 $('t').onclick=()=>show(false);
+$('sv').onclick=save;$('ld').onclick=load;
 $('n').onclick=async()=>{if(asking)return;if(!sent&&score>0)await show(true);newGame()};
 newGame();draw();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
