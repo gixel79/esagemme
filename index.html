@@ -15,12 +15,17 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,sans-ser
 header,nav{display:flex;gap:10px;justify-content:space-between;align-items:center;width:min(100%,460px);flex-wrap:wrap}
 h1{margin:0;font:700 26px Georgia,serif}
 button{background:none;color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:9px 14px;font:inherit}
-canvas{width:min(100%,460px,50vh);touch-action:manipulation}
+canvas{flex:1;min-height:0;width:100%;object-fit:contain;touch-action:none}
 p{margin:0;text-align:center;min-height:1.4em}
 dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:16px;width:min(84vw,320px)}dialog::backdrop{background:#000a}h2{margin:0 0 8px;font:700 22px Georgia,serif}li{margin:4px 0}li b{float:right}input{font:inherit;width:11ch;padding:8px;margin-right:8px}#x{margin-top:12px}
 button:disabled{opacity:.35}
+*{box-sizing:border-box}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-size:clamp(15px,2.2vmin,24px)}
+header,nav{width:min(100%,760px);flex:none}nav{justify-content:center}p{flex:none}
+dialog{max-height:90%;overflow:auto}
 </style></head><body>
-<header><h1>Esagemme <small style="font-size:12px">v15</small></h1><span id="s"></span></header>
+<header><h1>Esagemme <small style="font-size:12px">v16</small></h1><span id="s"></span></header>
 <canvas id="c" width="700" height="1100" aria-label="Griglia di gioco"></canvas>
 <p id="m">Tocca il punto in cui si incontrano tre esagoni.</p>
 <nav><button id="d">Senso: orario</button><button id="sv">Salva</button><button id="ld">Carica</button><button id="n">Nuova partita</button><button id="t">Classifica</button></nav>
@@ -104,7 +109,7 @@ function draw(){g.clearRect(0,0,700,1100);
  if(sel){g.lineWidth=6;g.strokeStyle='#fff';sel.t.forEach(i=>{hex(pos[i].x,pos[i].y,R-3);g.stroke()});g.beginPath();g.arc(sel.x,sel.y,10,0,7);g.fillStyle='#fff';g.fill()}
  sparks=sparks.filter(q=>(q.life-=.014)>0);for(const q of sparks){q.x+=q.vx;q.y+=q.vy;q.vx*=.97;q.vy=q.vy*.97+.07;g.globalAlpha=q.life;g.fillStyle=q.c;g.beginPath();g.arc(q.x,q.y,5,0,7);g.fill()}g.globalAlpha=1;
  requestAnimationFrame(draw)}
-cv.onclick=e=>{startAudio();if(busy||over)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*700/r.width,y=(e.clientY-r.top)*1100/r.height;
+cv.onclick=e=>{startAudio();if(busy||over)return;const r=cv.getBoundingClientRect(),k=Math.min(r.width/700,r.height/1100),x=(e.clientX-r.left-(r.width-700*k)/2)/k,y=(e.clientY-r.top-(r.height-1100*k)/2)/k;
  const t=tri.reduce((a,b)=>Math.hypot(b.x-x,b.y-y)<Math.hypot(a.x-x,a.y-y)?b:a);
  if(sel===t)play();else{sel=t;$('m').textContent='Tocca di nuovo per ruotare.'}};
 /* musica originale generata dal browser */
@@ -119,6 +124,7 @@ function seq(){if(!music){at=0;return}if(at<ac.currentTime)at=ac.currentTime+.05
   step++;at+=.27}}
 function startAudio(){if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();setInterval(seq,100)}ac.resume()}
 document.addEventListener('visibilitychange',()=>ac&&(document.hidden?ac.suspend():ac.resume()));
+document.addEventListener('touchmove',e=>{if(!e.target.closest('dialog'))e.preventDefault()},{passive:false});
 $('d').onclick=()=>{dir*=-1;$('d').textContent='Senso: '+(dir>0?'orario':'antiorario')};
 const DB='https://esagemme-default-rtdb.europe-west1.firebasedatabase.app/scores.json';
 let asking=false;
