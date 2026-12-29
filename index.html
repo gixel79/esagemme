@@ -32,7 +32,7 @@ dialog{width:min(94vw,440px);padding:20px;font:400 19px/1.35 system-ui,sans-seri
 dialog h2{font-size:28px;text-align:center;color:#ffc145}dialog ol{padding-left:1.8em}dialog li{margin:7px 0}
 dialog li b{font-weight:600}dialog button,dialog input{font-family:system-ui,sans-serif}
 </style></head><body>
-<header><h1>Esagemme <small style="font-size:12px">v18</small></h1><span id="s"></span></header>
+<header><h1>Esagemme <small style="font-size:12px">v19</small></h1><span id="s"></span></header>
 <canvas id="c" width="700" height="1100" aria-label="Griglia di gioco"></canvas>
 <p id="m">Tocca il punto in cui si incontrano tre esagoni.</p>
 <nav><button id="d">Senso: orario</button><button id="sv">Salva</button><button id="ld">Carica</button><button id="n">Nuova partita</button><button id="t">Classifica</button></nav>
@@ -71,7 +71,7 @@ function hud(){btns();const l=Math.floor(score/50000);if(l>level){level=l;firewo
 async function resolve(){const me=run;let chain=1;
  for(;;){const f=flower(),s=f?new Set(f.n):matches();if(!s.size)break;
   if(f){if(f.c===5){over=true;$('m').textContent='Supernova: hai vinto!'}cell[f.i]={c:5,dy:0};score+=f.c===5?10000:1000;$('m').textContent=over?$('m').textContent:'Fiore completato: nasce una stella!'}
-  const st=f?0:[...s].filter(i=>cell[i].c===5).length;if(st){score+=st*700;$('m').textContent='Stelle esplose: bonus '+st*700+'!'}
+  const st=f?0:[...s].filter(i=>cell[i].c===5).length;if(st){score+=st*700;cell.forEach(v=>v.b=0);nextBomb=Math.max(nextBomb,score+900);$('m').textContent='Stelle esplose: bonus '+st*700+' e bombe eliminate!'}
   if(!f&&chain===1){const seen=new Set(),wipe=new Set();
    for(const i of s){if(seen.has(i)||cell[i].c>4)continue;const g4=[i];seen.add(i);
     for(const a of g4)cell.forEach((v,j)=>{if(!seen.has(j)&&v.c===cell[i].c&&near(a,j)){seen.add(j);g4.push(j)}});
