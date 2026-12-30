@@ -32,7 +32,7 @@ dialog{width:min(94vw,440px);padding:20px;font:400 19px/1.35 system-ui,sans-seri
 dialog h2{font-size:28px;text-align:center;color:#ffc145}dialog ol{padding-left:1.8em}dialog li{margin:7px 0}
 dialog li b{font-weight:600}dialog button,dialog input{font-family:system-ui,sans-serif}
 </style></head><body>
-<header><h1>Esagemme <small style="font-size:12px">v19</small></h1><span id="s"></span></header>
+<header><h1>Esagemme <small style="font-size:12px">v20</small></h1><span id="s"></span></header>
 <canvas id="c" width="700" height="1100" aria-label="Griglia di gioco"></canvas>
 <p id="m">Tocca il punto in cui si incontrano tre esagoni.</p>
 <nav><button id="d">Senso: orario</button><button id="sv">Salva</button><button id="ld">Carica</button><button id="n">Nuova partita</button><button id="t">Classifica</button></nav>
@@ -48,7 +48,9 @@ for(let a=0;a<W*H;a++)for(let b=a+1;b<W*H;b++)if(near(a,b))for(let c=b+1;c<W*H;c
  t.sort((i,j)=>Math.atan2(pos[i].y-p.y,pos[i].x-p.x)-Math.atan2(pos[j].y-p.y,pos[j].x-p.x));tri.push({t,...p});}
 let sent=false,cell,score,sel=null,dir=1,busy=false,over=false,nextBomb,best=0,run=0;
 try{best=+localStorage.esagemme||0}catch(e){}
-const rnd=()=>({c:Math.random()*5|0,dy:0});
+COL[6]='#b5835a';
+const lv=()=>Math.min(9,score/1e5|0),MOSSE=[15,14,13,12,11,11,10,10,9,8];
+const rnd=()=>({c:Math.random()<(lv()>7?.1:lv()>4?.05:0)?6:Math.random()*5|0,dy:0});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 function matches(){const s=new Set();for(const {t} of tri){const [a,b,c]=t.map(i=>cell[i]);if(a&&b&&c&&a.c===b.c&&b.c===c.c)t.forEach(i=>s.add(i))}return s}
 function flower(){for(let i=0;i<W*H;i++){const n=pos.map((_,j)=>j).filter(j=>j!==i&&near(i,j));
@@ -56,7 +58,7 @@ function flower(){for(let i=0;i<W*H;i++){const n=pos.map((_,j)=>j).filter(j=>j!=
 function turn(t,d){const v=t.map(i=>cell[i]);t.forEach((i,k)=>cell[i]=v[(k-d+3)%3])}
 function movable(){return tri.some(({t})=>{let ok=false;for(let k=0;k<3;k++){turn(t,1);if(k<2&&(matches().size||flower()))ok=true}return ok})}
 function fresh(){do{cell=pos.map(rnd);let s;while((s=matches()).size||flower()){const f=flower();s.forEach(i=>cell[i]=rnd());if(f)cell[f.n[0]]=rnd()}}while(!movable())}
-function newGame(){run++;fresh();score=0;sent=dirty=atSave=false;sel=null;sparks=[];level=0;over=busy=false;nextBomb=600;$('m').textContent='Tocca il punto in cui si incontrano tre esagoni.';hud()}
+function newGame(){run++;score=0;fresh();sent=dirty=atSave=false;sel=null;sparks=[];level=0;over=busy=false;nextBomb=600;$('m').textContent='Tocca il punto in cui si incontrano tre esagoni.';hud()}
 let sparks=[],level=0;
 function fireworks(){const me=run;for(let k=0;k<9;k++)setTimeout(()=>{if(me!==run)return;const x=100+Math.random()*500,y=120+Math.random()*700,c=COL[k%5];
  for(let j=0;j<44;j++){const a=Math.random()*7,v=2+Math.random()*6;sparks.push({x,y,vx:v*Math.cos(a),vy:v*Math.sin(a),life:1,c:j%4?c:'#ffffff'})}
@@ -67,13 +69,13 @@ const stored=()=>{try{return JSON.parse(localStorage.esagemmeSave)}catch(e){retu
 function btns(){$('sv').disabled=!dirty||busy||over;$('ld').disabled=busy||atSave||!stored()}
 function save(){try{localStorage.esagemmeSave=JSON.stringify({cell:cell.map(v=>({c:v.c,b:v.b||0})),score,nextBomb,level});dirty=false;atSave=true;$('m').textContent='Partita salvata.'}catch(e){$('m').textContent='Salvataggio non riuscito.'}btns()}
 function load(){const d=stored();if(!d)return;try{delete localStorage.esagemmeSave}catch(e){return}run++;cell=d.cell.map(v=>({...v,dy:0}));({score,nextBomb,level}=d);sel=null;sparks=[];over=busy=sent=dirty=false;atSave=true;$('m').textContent='Partita caricata.';hud()}
-function hud(){btns();const l=Math.floor(score/50000);if(l>level){level=l;fireworks()}$('s').textContent=`Punti ${score}, record ${best}`}
+function hud(){btns();const l=Math.floor(score/50000);if(l>level){level=l;fireworks()}$('s').textContent=`Liv. ${lv()+1}, punti ${score}, record ${best}`}
 async function resolve(){const me=run;let chain=1;
  for(;;){const f=flower(),s=f?new Set(f.n):matches();if(!s.size)break;
   if(f){if(f.c===5){over=true;$('m').textContent='Supernova: hai vinto!'}cell[f.i]={c:5,dy:0};score+=f.c===5?10000:1000;$('m').textContent=over?$('m').textContent:'Fiore completato: nasce una stella!'}
-  const st=f?0:[...s].filter(i=>cell[i].c===5).length;if(st){score+=st*700;cell.forEach(v=>v.b=0);nextBomb=Math.max(nextBomb,score+900);$('m').textContent='Stelle esplose: bonus '+st*700+' e bombe eliminate!'}
+  const st=f?0:[...s].filter(i=>cell[i].c===5).length;if(st){const q=[...s].filter(i=>cell[i].c===5);for(const a of q)cell.forEach((v,j)=>{if(v.c===5&&!q.includes(j)&&near(a,j)){q.push(j);s.add(j)}});const bs=(q.length+1)*3000;score+=bs;cell.forEach(v=>v.b=0);nextBomb=Math.max(nextBomb,score+900);$('m').textContent='Stelle esplose: bonus '+bs+' e bombe eliminate!'}
   if(!f&&chain===1){const seen=new Set(),wipe=new Set();
-   for(const i of s){if(seen.has(i)||cell[i].c>4)continue;const g4=[i];seen.add(i);
+   for(const i of s){if(seen.has(i)||cell[i].c===5)continue;const g4=[i];seen.add(i);
     for(const a of g4)cell.forEach((v,j)=>{if(!seen.has(j)&&v.c===cell[i].c&&near(a,j)){seen.add(j);g4.push(j)}});
     if(g4.length>3){g4.forEach(j=>wipe.add(j))}}
    if(wipe.size){wipe.forEach(j=>s.add(j));score+=wipe.size*50;$('m').textContent='Quattro o più insieme! Bonus '+wipe.size*50}}
@@ -84,7 +86,7 @@ async function resolve(){const me=run;let chain=1;
    moved.forEach((v,y)=>{if(y>=k)v.dy=(col.indexOf(v)-y)*HH;cell[x*H+y]=v})}
   chain++;hud();await wait(260);if(me!==run)return false}
  return true}
-async function play(){const me=run,{t}=sel;busy=true;btns();let done=false;
+async function play(){const me=run,{t}=sel,prima=lv();busy=true;btns();let done=false;
  for(let k=0;k<3&&!done;k++){turn(t,dir);
   t.forEach((i,j)=>{const from=pos[t[(j-dir+3)%3]];cell[i].dx=from.x-pos[i].x;cell[i].dy=from.y-pos[i].y});
   note(220+k*40,.08,.12,'square');await wait(190);if(me!==run)return;done=matches().size||flower()}
@@ -95,16 +97,17 @@ async function play(){const me=run,{t}=sel;busy=true;btns();let done=false;
    else{over=true;$('m').textContent='La bomba è esplosa. Partita finita.';note(70,.8,.3,'sawtooth')}}});
   if(saved&&!over&&!await resolve())return;
   if(!over&&cell.some(v=>v.b&&v.b<=3)){[[784,0],[659,.22]].forEach(([f,d])=>{const t=ac&&ac.currentTime+d;note(f,.7,.16,'sine',t);note(f*2,.3,.04,'sine',t)})}
-  if(!over&&score>=nextBomb){nextBomb+=900;const v=cell[Math.random()*W*H|0];if(v.c<5){v.b=15;$('m').textContent='Bomba! Elimina quella tessera in 15 mosse.'}}
+  if(!over&&score>=nextBomb){nextBomb+=900;for(let k=lv()>6&&Math.random()<.35?2:1;k>0;k--){const v=cell[Math.random()*W*H|0];if(v.c!==5){v.b=MOSSE[lv()];$('m').textContent='Bomba! Elimina quella tessera in '+v.b+' mosse.'}}}
   if(!over&&!movable()){fresh();$('m').textContent='Nessuna mossa: griglia rimescolata.'}
   if(saved&&!over)$('m').textContent='Una stella si è sacrificata e ha fermato la bomba!';
+  if(!over&&lv()>prima){$('m').textContent='Livello '+(lv()+1)+': bombe a '+MOSSE[lv()]+' mosse!';note(988,.9,.2,'triangle')}
   if(score>best){best=score;try{localStorage.esagemme=best}catch(e){}}hud()}
  busy=false;if(over){try{delete localStorage.esagemmeSave}catch(e){}}btns();if(over&&!sent&&score>0)show(true)}
 function hex(x,y,r){g.beginPath();for(let k=0;k<6;k++)g.lineTo(x+r*Math.cos(k*Math.PI/3),y+r*Math.sin(k*Math.PI/3));g.closePath()}
 function sym(c,x,y){g.beginPath();
  const poly=(n,r,a,q=r)=>{for(let k=0;k<n;k++){const d=k%2?q:r,w=a+k*2*Math.PI/n;g.lineTo(x+d*Math.cos(w),y+d*Math.sin(w))}};
  if(c===0)g.arc(x,y,15,0,7);else if(c===1)poly(3,20,-Math.PI/2);else if(c===2)g.rect(x-14,y-14,28,28);else if(c===3)poly(4,19,-Math.PI/2);
- else if(c===4){g.rect(x-17,y-6,34,12);g.rect(x-6,y-17,12,34)}else poly(10,21,-Math.PI/2,9);
+ else if(c===6){g.arc(x,y,17,0,7);g.arc(x,y,8,0,7,true)}else if(c===4){g.rect(x-17,y-6,34,12);g.rect(x-6,y-17,12,34)}else poly(10,21,-Math.PI/2,9);
  g.fill()}
 function draw(){g.clearRect(0,0,700,1100);
  cell.forEach((v,i)=>{v.dx=(v.dx||0)*.75;v.dy*=.75;const x=pos[i].x+v.dx,y=pos[i].y+v.dy;
